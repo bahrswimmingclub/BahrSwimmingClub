@@ -1,9 +1,134 @@
-Bahr Swimming Club
-Member Portal · English / Kiswahili
-Sign in
-Kiswahili
-Email
-Password
-Sign inCreate parent account
-New parent accounts are created with the Parent role. Admin and Coach roles must be assigned by an administrator.
-
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BAHR Swimming Club | Member Portal</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#12304a;background:#f2f7fb}*{box-sizing:border-box}
+body{margin:0}.top{background:#063b63;color:white;padding:22px 18px}.top h1{margin:0 0 5px;font-size:23px}.top p{margin:0;color:#d7eaf7}
+main{max-width:1050px;margin:22px auto;padding:0 14px}.card{background:white;border:1px solid #d9e5ee;border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #173d5810}
+h2{margin:0 0 14px;font-size:19px}label{display:block;font-weight:600;font-size:13px;margin:10px 0 5px}
+input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:11px;border:1px solid #bdcbd7;border-radius:8px;background:white}
+button{background:#0876b9;color:white;border:0;padding:11px 15px;border-radius:8px;font-weight:700;cursor:pointer;margin:8px 6px 0 0}
+button.secondary{background:#e8f1f7;color:#12304a}button.danger{background:#a93434}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.muted{color:#61788a;font-size:13px}.status{padding:10px;border-radius:8px;background:#e8f5ec;color:#176334;margin:12px 0;white-space:pre-wrap}
+.error{background:#fff0f0;color:#9a2020}.hidden{display:none!important}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:9px;border-bottom:1px solid #e3ebf1}th{background:#f5f8fa}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.small{font-size:12px}.pill{display:inline-block;background:#e7f2fa;padding:4px 8px;border-radius:20px;font-size:12px}
+</style>
+</head>
+<body>
+<header class="top"><h1>BAHR Swimming Club</h1><p id="subtitle">Member Portal · English / Kiswahili</p></header>
+<main>
+<div id="configWarning" class="card hidden">
+ <h2>Portal configuration required</h2>
+ <p>Open <b>config.js</b> and enter your Supabase Project URL and Publishable Key, then reload this page.</p>
+</div>
+<div id="authCard" class="card">
+ <div class="row"><h2 id="authTitle">Sign in</h2><button class="secondary" id="langBtn">Kiswahili</button></div>
+ <div class="grid">
+  <div><label id="emailLabel">Email</label><input id="email" type="email" autocomplete="email"></div>
+  <div><label id="passwordLabel">Password</label><input id="password" type="password" autocomplete="current-password"></div>
+  <div id="nameWrap" class="hidden"><label id="nameLabel">Full name (for registration)</label><input id="fullName" autocomplete="name"></div>
+  <div id="phoneWrap" class="hidden"><label id="phoneLabel">Phone (optional)</label><input id="phone"></div>
+ </div>
+ <button id="signInBtn">Sign in</button><button id="showRegisterBtn" class="secondary">Create parent account</button>
+ <button id="registerBtn" class="hidden">Register</button><button id="backBtn" class="secondary hidden">Back to sign in</button>
+ <p class="muted" id="authNote">New parent accounts are created with the Parent role. Admin and Coach roles must be assigned by an administrator.</p>
+</div>
+<div id="app" class="hidden">
+ <div class="card row"><div><h2 id="welcome">Welcome</h2><span class="pill" id="rolePill"></span><div class="muted" id="userEmail"></div></div><button class="secondary" id="signOutBtn">Sign out</button></div>
+ <div id="message" class="status hidden"></div>
+ <section id="parentPanel" class="card hidden">
+  <h2 id="mySwimmersTitle">My swimmers</h2>
+  <div id="parentSwimmers"></div>
+  <h2 id="registerSwimmerTitle" style="margin-top:20px">Register a swimmer</h2>
+  <div class="grid">
+   <div><label id="swimmerNameLabel">Swimmer full name</label><input id="swimmerName"></div>
+   <div><label id="dobLabel">Date of birth</label><input id="dob" type="date"></div>
+   <div><label id="levelLabel">Level</label><select id="level"><option value="beginners">Beginners</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option><option value="competitive">Competitive</option></select></div>
+   <div><label id="genderLabel">Gender (optional)</label><select id="gender"><option value="">—</option><option>Female</option><option>Male</option><option>Other</option></select></div>
+  </div><button id="addSwimmerBtn">Submit swimmer registration</button>
+  <h2 style="margin-top:20px" id="parentPaymentsTitle">Payment records</h2><div id="parentPayments"></div>
+ </section>
+ <section id="coachPanel" class="card hidden"><h2 id="coachTitle">Assigned swimmers</h2><div id="coachSwimmers"></div>
+  <h2 style="margin-top:20px" id="attendanceTitle">Record attendance</h2>
+  <label>Swimmer ID</label><input id="attendanceSwimmerId" placeholder="Select/copy swimmer ID from the list">
+  <label>Method</label><select id="attendanceMethod"><option value="coach_scan">Coach verification</option><option value="self_scan">Swimmer self-scan</option><option value="manual">Manual</option></select>
+  <button id="markAttendanceBtn">Record attendance</button>
+ </section>
+ <section id="adminPanel" class="card hidden"><h2 id="adminTitle">Administration</h2>
+  <div class="row"><b>All swimmers</b><button class="secondary" id="refreshAdminBtn">Refresh</button></div><div id="adminSwimmers"></div>
+  <h2 style="margin-top:20px">Record a payment</h2>
+  <div class="grid"><div><label>Swimmer ID</label><input id="paymentSwimmerId"></div><div><label>Amount (TZS)</label><input id="paymentAmount" type="number" min="1" step="1"></div><div><label>Payment method</label><select id="paymentMethod"><option value="Cash">Cash</option><option value="Bank transfer">Bank transfer</option><option value="Mobile money">Mobile money</option><option value="Other">Other</option></select></div><div><label>Reference (optional)</label><input id="paymentReference"></div></div><button id="recordPaymentBtn">Save payment as paid</button>
+  <p class="muted">This records payments entered by an administrator. It does not process mobile-money transactions.</p>
+  <h2 style="margin-top:20px">Assign a coach</h2><div class="grid"><div><label>Coach user ID</label><input id="coachUserId"></div><div><label>Swimmer ID</label><input id="assignSwimmerId"></div></div><button id="assignCoachBtn">Assign coach</button>
+ </section>
+ <section class="card"><h2 id="securityTitle">Account and access</h2><p class="muted" id="securityText">Your access is controlled by your assigned role and database security policies. Contact the club administrator if your role is incorrect.</p></section>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let supabaseClient=null, currentProfile=null, language='en', registering=false;
+const words={
+ en:{subtitle:'Member Portal · English / Kiswahili',signin:'Sign in',email:'Email',password:'Password',fullname:'Full name (for registration)',phone:'Phone (optional)',create:'Create parent account',register:'Register',back:'Back to sign in',note:'New parent accounts are created with the Parent role. Admin and Coach roles must be assigned by an administrator.',signout:'Sign out',mySwimmers:'My swimmers',registerSwimmer:'Register a swimmer',swimmerName:'Swimmer full name',dob:'Date of birth',level:'Level',gender:'Gender (optional)',submit:'Submit swimmer registration',payments:'Payment records',coach:'Assigned swimmers',attendance:'Record attendance',admin:'Administration',security:'Account and access'},
+ sw:{subtitle:'Tovuti ya Wanachama · Kiingereza / Kiswahili',signin:'Ingia',email:'Barua pepe',password:'Nenosiri',fullname:'Jina kamili',phone:'Simu (si lazima)',create:'Fungua akaunti ya mzazi',register:'Jisajili',back:'Rudi kuingia',note:'Akaunti mpya hupewa nafasi ya Mzazi. Msimamizi ndiye anayepanga nafasi za Kocha na Admin.',signout:'Toka',mySwimmers:'Waogeleaji wangu',registerSwimmer:'Sajili mwogeleaji',swimmerName:'Jina kamili la mwogeleaji',dob:'Tarehe ya kuzaliwa',level:'Kiwango',gender:'Jinsia (si lazima)',submit:'Tuma usajili',payments:'Rekodi za malipo',coach:'Waogeleaji niliopangiwa',attendance:'Rekodi mahudhurio',admin:'Usimamizi',security:'Akaunti na ruhusa'}
+};
+function say(msg,err=false){$('message').textContent=msg;$('message').classList.remove('hidden','error');if(err)$('message').classList.add('error')}
+function setLanguage(){let w=words[language];$('subtitle').textContent=w.subtitle;$('authTitle').textContent=registering?w.create:w.signin;$('emailLabel').textContent=w.email;$('passwordLabel').textContent=w.password;$('nameLabel').textContent=w.fullname;$('phoneLabel').textContent=w.phone;$('signInBtn').textContent=w.signin;$('showRegisterBtn').textContent=w.create;$('registerBtn').textContent=w.register;$('backBtn').textContent=w.back;$('authNote').textContent=w.note;$('signOutBtn').textContent=w.signout;$('mySwimmersTitle').textContent=w.mySwimmers;$('registerSwimmerTitle').textContent=w.registerSwimmer;$('swimmerNameLabel').textContent=w.swimmerName;$('dobLabel').textContent=w.dob;$('levelLabel').textContent=w.level;$('genderLabel').textContent=w.gender;$('addSwimmerBtn').textContent=w.submit;$('parentPaymentsTitle').textContent=w.payments;$('coachTitle').textContent=w.coach;$('attendanceTitle').textContent=w.attendance;$('adminTitle').textContent=w.admin;$('securityTitle').textContent=w.security;$('langBtn').textContent=language==='en'?'Kiswahili':'English'}
+function showRegister(on){registering=on;$('nameWrap').classList.toggle('hidden',!on);$('phoneWrap').classList.toggle('hidden',!on);$('signInBtn').classList.toggle('hidden',on);$('showRegisterBtn').classList.toggle('hidden',on);$('registerBtn').classList.toggle('hidden',!on);$('backBtn').classList.toggle('hidden',!on);setLanguage()}
+function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function init(){
+ const url=window.BAHR_SUPABASE_URL,key=window.BAHR_SUPABASE_PUBLISHABLE_KEY;
+ if(!url||!key||url.includes('PASTE_')||key.includes('PASTE_')){$('configWarning').classList.remove('hidden');$('authCard').classList.add('hidden');return}
+ supabaseClient=window.supabase.createClient(url,key);
+ const {data:{session}}=await supabaseClient.auth.getSession();if(session)await loadApp(session.user);
+ supabaseClient.auth.onAuthStateChange((_event,session)=>{if(session)loadApp(session.user);else showAuth()});
+}
+function showAuth(){$('app').classList.add('hidden');$('authCard').classList.remove('hidden')}
+async function loadApp(user){
+ $('authCard').classList.add('hidden');$('app').classList.remove('hidden');$('userEmail').textContent=user.email;
+ const {data:profile,error}=await supabaseClient.from('profiles').select('*').eq('id',user.id).single();
+ if(error||!profile){say('Could not load your profile: '+(error?.message||'Profile missing'),true);return}
+ currentProfile=profile;$('welcome').textContent='Welcome, '+(profile.full_name||user.email);$('rolePill').textContent=profile.role.toUpperCase();
+ ['parentPanel','coachPanel','adminPanel'].forEach(id=>$(id).classList.add('hidden'));
+ if(profile.role==='parent'){$('parentPanel').classList.remove('hidden');await loadParent()}
+ if(profile.role==='coach'){$('coachPanel').classList.remove('hidden');await loadCoach()}
+ if(profile.role==='admin'){$('adminPanel').classList.remove('hidden');await loadAdmin()}
+}
+async function loadParent(){
+ const {data:swimmers,error}=await supabaseClient.from('swimmers').select('*').order('created_at',{ascending:false});
+ if(error){say(error.message,true);return}
+ $('parentSwimmers').innerHTML=swimmers?.length?'<table><tr><th>Name</th><th>Level</th><th>Swimmer ID</th></tr>'+swimmers.map(s=>`<tr><td>${safe(s.full_name)}</td><td>${safe(s.level)}</td><td class="small">${safe(s.id)}</td></tr>`).join('')+'</table>':'<p class="muted">No swimmers registered yet.</p>';
+ const ids=(swimmers||[]).map(s=>s.id);$('parentPayments').innerHTML='No payment records yet.';
+ if(ids.length){const {data:p}=await supabaseClient.from('payments').select('*').in('swimmer_id',ids).order('created_at',{ascending:false});$('parentPayments').innerHTML=p?.length?'<table><tr><th>Amount</th><th>Status</th><th>Date</th></tr>'+p.map(x=>`<tr><td>${safe(x.currency)} ${safe(x.amount)}</td><td>${safe(x.status)}</td><td>${safe(new Date(x.created_at).toLocaleDateString())}</td></tr>`).join('')+'</table>':'No payment records yet.'}
+}
+async function loadCoach(){
+ const {data:a,error}=await supabaseClient.from('coach_assignments').select('swimmer_id, swimmers(id,full_name,level)');
+ if(error){say(error.message,true);return}
+ const list=(a||[]).map(x=>x.swimmers).filter(Boolean);
+ $('coachSwimmers').innerHTML=list.length?'<table><tr><th>Name</th><th>Level</th><th>ID</th></tr>'+list.map(s=>`<tr><td>${safe(s.full_name)}</td><td>${safe(s.level)}</td><td class="small">${safe(s.id)}</td></tr>`).join('')+'</table>':'<p class="muted">No swimmers assigned yet.</p>';
+}
+async function loadAdmin(){
+ const {data,error}=await supabaseClient.from('swimmers').select('*').order('created_at',{ascending:false});
+ if(error){say(error.message,true);return}
+ $('adminSwimmers').innerHTML=data?.length?'<table><tr><th>Name</th><th>Level</th><th>Parent user ID</th><th>Swimmer ID</th></tr>'+data.map(s=>`<tr><td>${safe(s.full_name)}</td><td>${safe(s.level)}</td><td class="small">${safe(s.parent_user_id)}</td><td class="small">${safe(s.id)}</td></tr>`).join('')+'</table>':'<p class="muted">No swimmers registered yet.</p>';
+}
+$('langBtn').onclick=()=>{language=language==='en'?'sw':'en';setLanguage()};
+$('showRegisterBtn').onclick=()=>showRegister(true);$('backBtn').onclick=()=>showRegister(false);
+$('signInBtn').onclick=async()=>{const {error}=await supabaseClient.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)say(error.message,true)};
+$('registerBtn').onclick=async()=>{const email=$('email').value,password=$('password').value,name=$('fullName').value.trim();if(!name){say('Enter your full name.',true);return}const {error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:name,phone:$('phone').value}}});if(error)say(error.message,true);else say('Registration submitted. Check your email if confirmation is enabled, then sign in.')};
+$('signOutBtn').onclick=async()=>{await supabaseClient.auth.signOut();showAuth()};
+$('addSwimmerBtn').onclick=async()=>{const name=$('swimmerName').value.trim();if(!name){say('Enter the swimmer name.',true);return}const {error}=await supabaseClient.from('swimmers').insert({parent_user_id:currentProfile.id,full_name:name,date_of_birth:$('dob').value||null,level:$('level').value,gender:$('gender').value||null});if(error)say(error.message,true);else{say('Swimmer registration saved.');$('swimmerName').value='';await loadParent()}};
+$('markAttendanceBtn').onclick=async()=>{const id=$('attendanceSwimmerId').value.trim();if(!id){say('Enter a swimmer ID.',true);return}const {error}=await supabaseClient.from('attendance').insert({swimmer_id:id,method:$('attendanceMethod').value,marked_by:currentProfile.id});if(error)say(error.message,true);else say('Attendance recorded.')};
+$('recordPaymentBtn').onclick=async()=>{const amount=Number($('paymentAmount').value);if(!$('paymentSwimmerId').value.trim()||!amount||amount<=0){say('Enter a valid swimmer ID and amount.',true);return}const {error}=await supabaseClient.from('payments').insert({swimmer_id:$('paymentSwimmerId').value.trim(),amount,currency:'TZS',status:'paid',payment_method:$('paymentMethod').value,reference:$('paymentReference').value||null,recorded_by:currentProfile.id});if(error)say(error.message,true);else{say('Payment record saved.');await loadAdmin()}};
+$('assignCoachBtn').onclick=async()=>{const coach=$('coachUserId').value.trim(),swimmer=$('assignSwimmerId').value.trim();if(!coach||!swimmer){say('Enter both Coach user ID and swimmer ID.',true);return}const {error}=await supabaseClient.from('coach_assignments').insert({coach_user_id:coach,swimmer_id:swimmer});if(error)say(error.message,true);else say('Coach assignment saved.')};
+$('refreshAdminBtn').onclick=loadAdmin;
+setLanguage();init();
+</script>
+</body></html>
